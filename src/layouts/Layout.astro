@@ -1,0 +1,98 @@
+---
+import '../styles/global.css'
+
+interface Props {
+  title?: string
+  description?: string
+}
+
+const {
+  title = 'ospino — Music Producer & Software Engineer',
+  description = 'Electronic music producer and software engineer. House, Techno, and code.',
+} = Astro.props
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content={description} />
+    <meta name="theme-color" content="#0a0a0a" />
+    <title>{title}</title>
+
+    <!-- Google Fonts: Space Grotesk + JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300..700&family=JetBrains+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+    <!-- Clash Display from Fontshare -->
+    <link rel="preconnect" href="https://api.fontshare.com" />
+    <link
+      href="https://api.fontshare.com/v2/css?f[]=clash-display@400,500,600,700&display=swap"
+      rel="stylesheet"
+    />
+
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  </head>
+  <body>
+    <!-- Custom cursor -->
+    <div id="cursor"></div>
+
+    <slot />
+
+    <script>
+      import Lenis from 'lenis'
+
+      // Smooth scroll
+      const lenis = new Lenis({
+        lerp: 0.08,
+        smoothWheel: true,
+      })
+
+      function raf(time: number) {
+        lenis.raf(time)
+        requestAnimationFrame(raf)
+      }
+      requestAnimationFrame(raf)
+
+      // Custom cursor
+      const cursor = document.getElementById('cursor')!
+      let mouseX = -100
+      let mouseY = -100
+      let curX = -100
+      let curY = -100
+
+      document.addEventListener('mousemove', (e) => {
+        mouseX = e.clientX
+        mouseY = e.clientY
+      })
+
+      function animateCursor() {
+        curX += (mouseX - curX) * 0.35
+        curY += (mouseY - curY) * 0.35
+        cursor.style.left = curX + 'px'
+        cursor.style.top = curY + 'px'
+        requestAnimationFrame(animateCursor)
+      }
+      animateCursor()
+
+      // Cursor hover state
+      const interactives = document.querySelectorAll('a, button, [data-cursor-hover]')
+      interactives.forEach((el) => {
+        el.addEventListener('mouseenter', () => cursor.classList.add('hover'))
+        el.addEventListener('mouseleave', () => cursor.classList.remove('hover'))
+      })
+
+      // Hide cursor when leaving window
+      document.addEventListener('mouseleave', () => {
+        cursor.style.opacity = '0'
+      })
+      document.addEventListener('mouseenter', () => {
+        cursor.style.opacity = '1'
+      })
+    </script>
+  </body>
+</html>

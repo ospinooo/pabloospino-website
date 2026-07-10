@@ -1,0 +1,176 @@
+---
+// Placeholder projects — replace with real data later
+const projects = [
+  {
+    title: 'Unnamed Track 001',
+    tags: ['House', '128 BPM', 'Original'],
+    year: '2026',
+    status: 'WIP',
+    size: 'large',
+  },
+  {
+    title: 'Unnamed Track 002',
+    tags: ['Techno', '136 BPM', 'Original'],
+    year: '2026',
+    status: 'WIP',
+    size: 'small',
+  },
+  {
+    title: 'Unnamed Track 003',
+    tags: ['Deep House', '122 BPM', 'Collab'],
+    year: '2025',
+    status: 'Released',
+    size: 'small',
+  },
+  {
+    title: 'Unnamed EP',
+    tags: ['Electronic', 'EP', '4 Tracks'],
+    year: '2025',
+    status: 'Released',
+    size: 'medium',
+  },
+  {
+    title: 'Live Set',
+    tags: ['Live', '60 min', 'Mix'],
+    year: '2025',
+    status: 'Recorded',
+    size: 'medium',
+  },
+]
+---
+
+<div class="divider"></div>
+
+<section id="work">
+  <div class="reveal">
+    <p class="mono-accent mb-8">// 02 — Work</p>
+
+    <div class="bento-grid">
+      {
+        projects.map((project) => (
+          <div
+            class={`glass glass-hover project-card bento-${project.size}`}
+            data-cursor-hover
+          >
+            <div class="card-inner">
+              <div class="flex items-start justify-between mb-auto">
+                <span
+                  class="mono"
+                  style={`color: ${project.status === 'WIP' ? 'var(--accent)' : 'var(--text-muted)'}`}
+                >
+                  {project.status}
+                </span>
+                <span class="mono">{project.year}</span>
+              </div>
+
+              <div class="mt-auto">
+                <h3
+                  style="
+                    font-family: 'Clash Display', 'Space Grotesk', sans-serif;
+                    font-weight: 600;
+                    font-size: clamp(1rem, 2.5vw, 1.6rem);
+                    line-height: 1.2;
+                    color: var(--text);
+                    margin-bottom: 0.75rem;
+                  "
+                >
+                  {project.title}
+                </h3>
+                <div class="flex flex-wrap gap-2">
+                  {project.tags.map((tag) => (
+                    <span
+                      class="mono"
+                      style="
+                        background: rgba(255,255,255,0.05);
+                        padding: 2px 8px;
+                        border-radius: 4px;
+                        color: var(--text-muted);
+                      "
+                    >
+                      {tag}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+        ))
+      }
+    </div>
+
+    <p class="mono mt-8 text-center" style="color: var(--text-muted);">
+      More work dropping soon. Stay tuned.
+    </p>
+  </div>
+</section>
+
+<style>
+  .bento-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1rem;
+    grid-auto-rows: 200px;
+  }
+
+  @media (max-width: 768px) {
+    .bento-grid {
+      grid-template-columns: 1fr;
+      grid-auto-rows: 160px;
+    }
+
+    .bento-large,
+    .bento-medium {
+      grid-column: span 1 !important;
+      grid-row: span 1 !important;
+    }
+  }
+
+  .bento-large {
+    grid-column: span 2;
+    grid-row: span 2;
+  }
+
+  .bento-medium {
+    grid-column: span 1;
+    grid-row: span 2;
+  }
+
+  .bento-small {
+    grid-column: span 1;
+    grid-row: span 1;
+  }
+
+  .project-card {
+    padding: 1.5rem;
+    transition: transform 0.3s ease;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .project-card::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(
+      circle at 50% 100%,
+      rgba(0, 245, 212, 0.04) 0%,
+      transparent 70%
+    );
+    opacity: 0;
+    transition: opacity 0.4s ease;
+  }
+
+  .project-card:hover::before {
+    opacity: 1;
+  }
+
+  .project-card:hover {
+    transform: translateY(-2px);
+  }
+
+  .card-inner {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+  }
+</style>

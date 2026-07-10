@@ -1,0 +1,257 @@
+---
+---
+
+<section
+  id="hero"
+  class="relative min-h-screen flex flex-col items-center justify-center overflow-hidden"
+  style="padding: 0; max-width: 100%; width: 100%;"
+>
+  <!-- Three.js canvas -->
+  <canvas id="hero-canvas" class="absolute inset-0 w-full h-full"></canvas>
+
+  <!-- Audio trigger overlay -->
+  <div
+    id="audio-trigger"
+    class="absolute inset-0 z-10 flex items-center justify-center"
+    style="cursor: none;"
+  >
+    <div id="audio-hint" class="mono text-center opacity-0" style="letter-spacing: 0.2em;">
+      CLICK TO ACTIVATE SOUND
+    </div>
+  </div>
+
+  <!-- Content -->
+  <div class="relative z-20 text-center px-6">
+    <div id="hero-name" class="overflow-hidden">
+      <h1
+        class="font-clash select-none"
+        style="
+          font-family: 'Clash Display', 'Space Grotesk', sans-serif;
+          font-weight: 700;
+          font-size: clamp(4rem, 18vw, 18rem);
+          line-height: 0.9;
+          letter-spacing: -0.02em;
+          color: var(--text);
+        "
+      >
+        OSPINO
+      </h1>
+    </div>
+
+    <div id="hero-sub" class="mt-6 opacity-0 flex items-center justify-center gap-4">
+      <span class="mono-accent">Producer</span>
+      <span class="mono" style="color: var(--border);">·</span>
+      <span class="mono-accent">Engineer</span>
+      <span class="mono" style="color: var(--border);">·</span>
+      <span class="mono-accent">House / Techno</span>
+    </div>
+  </div>
+
+  <!-- Scroll indicator -->
+  <div
+    id="scroll-indicator"
+    class="absolute bottom-10 left-1/2 -translate-x-1/2 z-20 opacity-0 flex flex-col items-center gap-2"
+  >
+    <span class="mono">Scroll</span>
+    <div class="scroll-line"></div>
+  </div>
+</section>
+
+<style>
+  .scroll-line {
+    width: 1px;
+    height: 48px;
+    background: linear-gradient(to bottom, var(--accent), transparent);
+    animation: scrollPulse 2s ease-in-out infinite;
+  }
+
+  @keyframes scrollPulse {
+    0%, 100% { opacity: 0.3; transform: scaleY(1); }
+    50% { opacity: 1; transform: scaleY(1.1); }
+  }
+</style>
+
+<script>
+  import * as THREE from 'three'
+  import { gsap } from 'gsap'
+  import { SplitText } from 'gsap/SplitText'
+
+  gsap.registerPlugin(SplitText)
+
+  // ─── Three.js Particle Field ───────────────────────────────────────────────
+  const canvas = document.getElementById('hero-canvas') as HTMLCanvasElement
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true })
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
+  renderer.setSize(window.innerWidth, window.innerHeight)
+
+  const scene = new THREE.Scene()
+  const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1000)
+  camera.position.z = 80
+
+  // Particle system
+  const PARTICLE_COUNT = 2500
+  const positions = new Float32Array(PARTICLE_COUNT * 3)
+  const sizes = new Float32Array(PARTICLE_COUNT)
+  const speeds = new Float32Array(PARTICLE_COUNT)
+
+  for (let i = 0; i < PARTICLE_COUNT; i++) {
+    positions[i * 3] = (Math.random() - 0.5) * 200
+    positions[i * 3 + 1] = (Math.random() - 0.5) * 200
+    positions[i * 3 + 2] = (Math.random() - 0.5) * 100
+    sizes[i] = Math.random() * 2 + 0.5
+    speeds[i] = Math.random() * 0.3 + 0.05
+  }
+
+  const geometry = new THREE.BufferGeometry()
+  geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3))
+  geometry.setAttribute('size', new THREE.BufferAttribute(sizes, 1))
+
+  const material = new THREE.PointsMaterial({
+    color: 0xf59e0b,
+    size: 0.5,
+    transparent: true,
+    opacity: 0.4,
+    sizeAttenuation: true,
+  })
+
+  const particles = new THREE.Points(geometry, material)
+  scene.add(particles)
+
+  // Audio reactivity state
+  let audioLevel = 0
+  let analyser: AnalyserNode | null = null
+  let audioActive = false
+
+  // Web Audio API setup
+  async function initAudio() {
+    try {
+      const ctx = new AudioContext()
+      const response = await fetch('/audio/ambient.mp3')
+      const arrayBuffer = await response.arrayBuffer()
+      const audioBuffer = await ctx.decodeAudioData(arrayBuffer)
+
+      const source = ctx.createBufferSource()
+      source.buffer = audioBuffer
+      source.loop = true
+
+      analyser = ctx.createAnalyser()
+      analyser.fftSize = 256
+      source.connect(analyser)
+      analyser.connect(ctx.destination)
+      source.start()
+      audioActive = true
+
+      // Hide audio hint
+      gsap.to('#audio-hint', { opacity: 0, duration: 0.4 })
+    } catch {
+      // No audio file yet — visualizer still animates
+      audioActive = false
+    }
+  }
+
+  // Show audio hint after hero animates in
+  setTimeout(() => {
+    gsap.to('#audio-hint', { opacity: 0.4, duration: 1 })
+  }, 2000)
+
+  // Trigger audio on first click
+  let audioInitialized = false
+  document.addEventListener('click', () => {
+    if (!audioInitialized) {
+      audioInitialized = true
+      initAudio()
+    }
+  }, { once: true })
+
+  // Mouse parallax
+  let mouseX = 0
+  let mouseY = 0
+  document.addEventListener('mousemove', (e) => {
+    mouseX = (e.clientX / window.innerWidth - 0.5) * 2
+    mouseY = (e.clientY / window.innerHeight - 0.5) * 2
+  })
+
+  // Animation loop
+  const dataArray = new Uint8Array(analyser?.frequencyBinCount ?? 128)
+  let time = 0
+
+  function animate() {
+    requestAnimationFrame(animate)
+    time += 0.005
+
+    // Get audio level
+    if (analyser && audioActive) {
+      analyser.getByteFrequencyData(dataArray)
+      const avg = dataArray.reduce((a, b) => a + b, 0) / dataArray.length
+      audioLevel += (avg / 128 - audioLevel) * 0.1
+    } else {
+      // Gentle breathing without audio
+      audioLevel = Math.sin(time * 0.8) * 0.2 + 0.2
+    }
+
+    // Animate particles
+    const pos = geometry.attributes.position.array as Float32Array
+    for (let i = 0; i < PARTICLE_COUNT; i++) {
+      const ix = i * 3
+      pos[ix + 1] += speeds[i] * (1 + audioLevel * 3)
+
+      // Wrap vertically
+      if (pos[ix + 1] > 100) pos[ix + 1] = -100
+
+      // Subtle horizontal drift
+      pos[ix] += Math.sin(time + i * 0.01) * 0.02
+    }
+    geometry.attributes.position.needsUpdate = true
+
+    // Material opacity reacts to audio
+    material.opacity = 0.3 + audioLevel * 0.5
+    material.size = 0.4 + audioLevel * 0.8
+
+    // Particle rotation
+    particles.rotation.y = time * 0.05 + mouseX * 0.05
+    particles.rotation.x = mouseY * 0.03
+
+    // Camera subtle drift
+    camera.position.x += (mouseX * 4 - camera.position.x) * 0.02
+    camera.position.y += (-mouseY * 4 - camera.position.y) * 0.02
+
+    renderer.render(scene, camera)
+  }
+
+  animate()
+
+  // Resize
+  window.addEventListener('resize', () => {
+    camera.aspect = window.innerWidth / window.innerHeight
+    camera.updateProjectionMatrix()
+    renderer.setSize(window.innerWidth, window.innerHeight)
+  })
+
+  // ─── Hero Text Animation ────────────────────────────────────────────────────
+  const heroName = document.querySelector('#hero-name h1')!
+  const split = new SplitText(heroName, { type: 'chars' })
+
+  gsap.set(split.chars, { y: 120, opacity: 0 })
+
+  gsap.to(split.chars, {
+    y: 0,
+    opacity: 1,
+    duration: 1,
+    stagger: 0.06,
+    ease: 'power4.out',
+    delay: 0.2,
+  })
+
+  gsap.to('#hero-sub', {
+    opacity: 1,
+    duration: 0.8,
+    delay: 1.0,
+    ease: 'power2.out',
+  })
+
+  gsap.to('#scroll-indicator', {
+    opacity: 1,
+    duration: 0.6,
+    delay: 1.6,
+  })
+</script>

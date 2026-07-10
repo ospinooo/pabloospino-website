@@ -1,0 +1,56 @@
+---
+---
+
+<nav id="nav" class="fixed top-0 left-0 right-0 z-50 opacity-0">
+  <div class="max-w-[1200px] mx-auto px-6 py-5 flex items-center justify-between">
+    <span class="mono-accent">ospino</span>
+
+    <ul class="flex items-center gap-8 list-none">
+      <li><a href="#about" class="mono nav-link">About</a></li>
+      <li><a href="#work" class="mono nav-link">Work</a></li>
+      <li><a href="#links" class="mono nav-link">Links</a></li>
+      <li><a href="#contact" class="mono nav-link">Contact</a></li>
+    </ul>
+  </div>
+</nav>
+
+<style>
+  nav {
+    transition: background 0.4s ease;
+  }
+
+  nav.scrolled {
+    background: rgba(10, 10, 10, 0.85);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  }
+
+  .nav-link {
+    color: var(--text-muted);
+    text-decoration: none;
+    transition: color 0.2s ease;
+  }
+
+  .nav-link:hover {
+    color: var(--accent);
+  }
+</style>
+
+<script>
+  import { gsap } from 'gsap'
+
+  const nav = document.getElementById('nav')!
+
+  // Fade nav in after 1.2s
+  gsap.to(nav, { opacity: 1, duration: 0.6, delay: 1.2 })
+
+  // Scrolled state
+  window.addEventListener('scroll', () => {
+    if (window.scrollY > 60) {
+      nav.classList.add('scrolled')
+    } else {
+      nav.classList.remove('scrolled')
+    }
+  })
+</script>
